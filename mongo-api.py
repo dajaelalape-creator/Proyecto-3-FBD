@@ -485,3 +485,70 @@ def rfa2_tablero_pasajero(
         "resenasEscritas": escritas[0] if escritas else None,
         "calificacionesRecibidas": recibidas[0] if recibidas else None
     }
+    
+# ==========================================
+# RF5 - HISTORIAL DE RESEÑAS DEL PASAJERO
+# ==========================================
+
+@app.get("/pasajeros/{id_pasajero}/resenas")
+def get_resenas_pasajero(id_pasajero: int):
+    docs = list(
+        db["resenas"].find(
+            {"idPasajero": id_pasajero}
+        ).sort("fechaCreacion", -1)
+    )
+
+    return [serializar_doc(d) for d in docs]
+
+
+# ==========================================
+# RF2 - CONSULTAR UNA RESEÑA POR SU ID
+# ==========================================
+
+@app.get("/resenas/{resena_id}")
+def get_resena(resena_id: str):
+
+    if not ObjectId.is_valid(resena_id):
+        raise HTTPException(
+            status_code=400,
+            detail="Identificador invalido"
+        )
+
+    resena = db["resenas"].find_one(
+        {"_id": ObjectId(resena_id)}
+    )
+
+    if not resena:
+        raise HTTPException(
+            status_code=404,
+            detail="Resena no encontrada"
+        )
+
+    return serializar_doc(resena)
+
+
+# ==========================================
+# RF9 - HISTORIAL DE RESEÑAS DEL CONDUCTOR
+# ==========================================
+
+@app.get("/conductores/{id_conductor}/historial-resenas")
+def get_historial_resenas(
+    id_conductor: int,
+    orden: str = "fecha"
+):
+
+    criterio_orden = [("fechaCreacion", -1)]
+
+    if orden == "calificacion":
+        criterio_orden = [
+            ("calificacion", -1),
+            ("fechaCreacion", -1)
+        ]
+
+    docs = list(
+        db["resenas"].find(
+            {"idConductor": id_conductor}
+        ).sort(criterio_orden)
+    )
+
+    return [serializar_doc(d) for d in docs]
